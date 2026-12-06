@@ -5,6 +5,7 @@ The whole intension behind the repo is to build a simple system, load test it an
 
 Phase 1: building urlshortner
 Phase 2: baseline load test
+Phase 3: observability
 Phase 3: 10rps
 Phase 4: 100rps
 phase 5: 1krps
