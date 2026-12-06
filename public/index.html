@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f8fafc">
+    <title>Linkshort — make links smaller</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+  </head>
+  <body class="min-h-screen bg-slate-50 text-slate-900 antialiased">
+    <main class="mx-auto flex min-h-screen max-w-5xl flex-col px-5">
+      <header class="flex items-center justify-between py-7">
+        <a class="flex items-center gap-2 font-semibold tracking-tight" href="/">
+          <span class="grid size-9 place-items-center rounded-xl bg-indigo-600 text-lg text-white">↗</span>
+          <span>linkshort</span>
+        </a>
+        <span class="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-medium text-slate-500">Simple. Fast. Yours.</span>
+      </header>
+
+      <section class="flex flex-1 flex-col items-center justify-center pb-20 text-center">
+        <p class="mb-5 rounded-full bg-indigo-50 px-3 py-1 text-sm font-medium text-indigo-700">A little link goes a long way</p>
+        <h1 class="max-w-3xl text-4xl font-bold tracking-tight sm:text-6xl">Make your links <span class="text-indigo-600">shorter.</span></h1>
+        <p class="mt-5 max-w-xl text-base leading-7 text-slate-500 sm:text-lg">Paste a long link below and get a compact URL that’s ready to share.</p>
+
+        <form id="shorten-form" class="mt-10 w-full max-w-2xl rounded-2xl border border-slate-200 bg-white p-2 shadow-lg shadow-slate-200/60 sm:flex sm:gap-2">
+          <label class="sr-only" for="long-url">Long URL</label>
+          <input id="long-url" name="long_url" type="url" required placeholder="https://example.com/your/really/long/link"
+            class="min-w-0 flex-1 rounded-xl px-4 py-3.5 text-sm outline-none placeholder:text-slate-400 focus:ring-2 focus:ring-indigo-100">
+          <button id="submit-button" type="submit"
+            class="mt-2 w-full rounded-xl bg-indigo-600 px-6 py-3.5 text-sm font-semibold text-white transition hover:bg-indigo-700 disabled:cursor-wait disabled:opacity-60 sm:mt-0 sm:w-auto">
+            Shorten link
+          </button>
+        </form>
+
+        <p id="message" role="status" aria-live="polite" class="mt-4 min-h-6 text-sm text-rose-600"></p>
+        <section id="result" aria-label="Short link" class="hidden w-full max-w-2xl rounded-2xl border border-indigo-100 bg-white p-5 text-left shadow-sm">
+          <p class="text-xs font-medium uppercase tracking-wide text-slate-400">Your short link</p>
+          <div class="mt-2 flex flex-col gap-3 sm:flex-row sm:items-center">
+            <a id="short-link" class="min-w-0 flex-1 break-all font-semibold text-indigo-700 hover:text-indigo-900" target="_blank" rel="noopener noreferrer"></a>
+            <button id="copy-button" type="button" class="shrink-0 rounded-lg border border-slate-200 px-4 py-2 text-sm font-medium hover:bg-slate-50">Copy link</button>
+          </div>
+        </section>
+      </section>
+
+      <footer class="border-t border-slate-200 py-5 text-center text-xs text-slate-400">
+        Your links, ready to go wherever you do.
+      </footer>
+    </main>
+
+    <script>
+      const form = document.querySelector('#shorten-form');
+      const input = document.querySelector('#long-url');
+      const button = document.querySelector('#submit-button');
+      const message = document.querySelector('#message');
+      const result = document.querySelector('#result');
+      const shortLink = document.querySelector('#short-link');
+      const copyButton = document.querySelector('#copy-button');
+
+      form.addEventListener('submit', async (event) => {
+        event.preventDefault();
+        message.textContent = '';
+        result.classList.add('hidden');
+        button.disabled = true;
+        button.textContent = 'Creating link…';
+
+        try {
+          const response = await fetch('/api/links', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ long_url: input.value })
+          });
+          const data = await response.json();
+          if (!response.ok) throw new Error(data.error || 'Could not create your short link.');
+
+          shortLink.href = data.short_url;
+          shortLink.textContent = data.short_url;
+          result.classList.remove('hidden');
+        } catch (error) {
+          message.textContent = error.message || 'Something went wrong. Please try again.';
+        } finally {
+          button.disabled = false;
+          button.textContent = 'Shorten link';
+        }
+      });
+
+      copyButton.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(shortLink.href);
+          copyButton.textContent = 'Copied!';
+          window.setTimeout(() => { copyButton.textContent = 'Copy link'; }, 1600);
+        } catch {
+          message.textContent = 'Could not copy automatically. Select and copy the link above.';
+        }
+      });
+    </script>
+  </body>
+</html>
